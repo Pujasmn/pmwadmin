@@ -16,6 +16,7 @@ const BlankLayout = props => {
 
   // Hooks
   const { settings } = useSettings()
+  
 
   useLayoutInit(systemMode)
 
