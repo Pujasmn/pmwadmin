@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 
-import OrderDetails from '@/views/apps/parking/orders/details'
+import OrderDetails from '@views/apps/ecommerce/orders/details'
 
 // Add a blank line between import groups (external and internal)
 

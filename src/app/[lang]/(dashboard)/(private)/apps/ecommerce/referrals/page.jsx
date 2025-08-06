@@ -2,10 +2,10 @@
 import Grid from '@mui/material/Grid2'
 
 // Component Imports
-import HorizontalStatisticsCard from '@/views/apps/parking/referrals/HorizontalStatisticsCard'
-import IconStepsCard from '@/views/apps/parking/referrals/IconStepsCard'
-import InviteAndShare from '@/views/apps/parking/referrals/InviteAndShare'
-import ReferredUsersTable from '@/views/apps/parking/referrals/ReferredUsersTable'
+import HorizontalStatisticsCard from '@views/apps/ecommerce/referrals/HorizontalStatisticsCard'
+import IconStepsCard from '@views/apps/ecommerce/referrals/IconStepsCard'
+import InviteAndShare from '@views/apps/ecommerce/referrals/InviteAndShare'
+import ReferredUsersTable from '@views/apps/ecommerce/referrals/ReferredUsersTable'
 
 // Data Imports
 import { getEcommerceData, getStatisticsData } from '@/app/server/actions'
