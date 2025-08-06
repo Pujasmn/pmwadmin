@@ -26,6 +26,7 @@ import FormControl from '@mui/material/FormControl'
 import InputLabel from '@mui/material/InputLabel'
 import Select from '@mui/material/Select'
 import Tooltip from '@mui/material/Tooltip'
+import CircularProgress from '@mui/material/CircularProgress'
 
 // Icons
 import { Download, PictureAsPdf, GridOn } from '@mui/icons-material'
@@ -60,7 +61,6 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL
 
 // Style Imports
 import tableStyles from '@core/styles/table.module.css'
-import { CircularProgress } from '@mui/material'
 
 export const stsChipColor = {
   instant: { color: '#ff4d49', text: 'Instant' },
@@ -160,7 +160,7 @@ const calculateTotalDuration = (parkedDate, parkedTime, exitDate, exitTime) => {
     let [startHours, startMinutes] = startTimePart.split(':').map(Number);
 
     // Convert to 24-hour format
-    if (startAmpm && startAmpm.toUpperCase() === 'PM' && startHours !== 12) {
+    if (startAmpm && startAmpm.toUpperCase() === 'PM' && startHours !== '12') {
       startHours += 12;
     } else if (startAmpm && startAmpm.toUpperCase() === 'AM' && startHours === '12') {
       startHours = 0;
@@ -172,7 +172,7 @@ const calculateTotalDuration = (parkedDate, parkedTime, exitDate, exitTime) => {
     let [endHours, endMinutes] = endTimePart.split(':').map(Number);
 
     // Convert to 24-hour format
-    if (endAmpm && endAmpm.toUpperCase() === 'PM' && endHours !== 12) {
+    if (endAmpm && endAmpm.toUpperCase() === 'PM' && endHours !== '12') {
       endHours += 12;
     } else if (endAmpm && endAmpm.toUpperCase() === 'AM' && endHours === '12') {
       endHours = 0;
@@ -224,7 +224,7 @@ const calculateTotalDuration = (parkedDate, parkedTime, exitDate, exitTime) => {
 
 const columnHelper = createColumnHelper()
 
-const OrderListTable = ({ orderData }) => {
+const BookingListTable = () => {
   const [rowSelection, setRowSelection] = useState({})
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(true)
@@ -364,15 +364,7 @@ const OrderListTable = ({ orderData }) => {
   const handleDownloadClose = () => {
     setAnchorEl(null);
   };
-// Convert from DD-MM-YYYY to DD/MM/YYYY for display
-const formatDisplayDate = (dateStr) => {
-  return dateStr.replace(/-/g, '/');
-};
 
-// Convert from DD/MM/YYYY to DD-MM-YYYY for filtering
-const formatFilterDate = (dateStr) => {
-  return dateStr.replace(/\//g, '-');
-};
   const exportToExcel = () => {
     // Get data filtered by ALL current filters (vendor + date + others)
     const filteredByVendor = selectedVendor
@@ -402,66 +394,27 @@ const formatFilterDate = (dateStr) => {
       return;
     }
 
-    // Rest of your Excel export code...
     let csvContent = "data:text/csv;charset=utf-8,";
 
-    // const headers = [
-    //   'S.No',
-    //   'Vehicle Number',
-    //   'Booking Date & Time',
-    //   'Customer Name',
-    //   'Booking Type',
-    //   'Status',
-    //   'Vehicle Type',
-    //   'Amount (₹)',
-    //   'Duration'
-    // ];
-
     const headers = [
-  'S.No',
-  'Vehicle Number',
-  'Booking Date & Time',
-  'Customer Name',
-  'Booking Type',
-  'Status',
-  'Vehicle Type',
-  'Amount (₹)',
-  'Duration',
-  'Parked Date',
-  'Parked Time',
-  'Exit Date',
-  'Exit Time'
-];
-csvContent += headers.join(",") + "\r\n";
+      'S.No',
+      'Vendor Name',
+      'Customer',
+      'Vehicle Type',
+      'Vehicle Number',
+      'Booking Type',
+      'Booking Date & Time',
+      'Parking Entry Date & Time',
+      'Exit Date & Time',
+      'Payable Time',
+      'Duration',
+      'Charges',
+      'Handling Fee',
+      'GST',
+      'Total',
+      'Status'
+    ];
 
-filteredByAll.forEach((row, index) => {
-  let duration = '';
-  if (row.status?.toLowerCase() === 'completed') {
-    duration = calculateTotalDuration(
-      row.parkedDate,
-      row.parkedTime,
-      row.exitvehicledate,
-      row.exitvehicletime
-    );
-  }
-
-  const rowData = [
-    index + 1,
-    `"${row.vehicleNumber}"`,
-    `"${row.bookingDate}, ${row.bookingTime}"`,
-    `"${row.personName}"`,
-    `"${stsChipColor[row.sts?.toLowerCase()]?.text || row.sts}"`,
-    `"${row.status}"`,
-    `"${row.vehicleType}"`,
-    `"${row.amount || 'N/A'}"`,
-    `"${duration}"`,
-    `"${row.parkedDate || 'N/A'}"`,
-    `"${row.parkedTime || 'N/A'}"`,
-    `"${row.exitvehicledate || 'N/A'}"`,
-    `"${row.exitvehicletime || 'N/A'}"`
-  ];
-  csvContent += rowData.join(",") + "\r\n";
-});
     csvContent += headers.join(",") + "\r\n";
 
     filteredByAll.forEach((row, index) => {
@@ -475,16 +428,26 @@ filteredByAll.forEach((row, index) => {
         );
       }
 
+      // Find vendor name
+      const vendor = vendors.find(v => v._id === row.vendorId) || {};
+
       const rowData = [
         index + 1,
-        `"${row.vehicleNumber}"`,
-        `"${row.bookingDate}, ${row.bookingTime}"`,
-        `"${row.personName}"`,
-        `"${stsChipColor[row.sts?.toLowerCase()]?.text || row.sts}"`,
-        `"${row.status}"`,
-        `"${row.vehicleType}"`,
+        `"${vendor.vendorName || row.vendorName || 'N/A'}"`,
+        `"${row.personName || 'N/A'}"`,
+        `"${row.vehicleType || 'N/A'}"`,
+        `"${row.vehicleNumber || 'N/A'}"`,
+        `"${stsChipColor[row.sts?.toLowerCase()]?.text || row.sts || 'N/A'}"`,
+        `"${row.bookingDate || 'N/A'}, ${row.bookingTime || 'N/A'}"`,
+        `"${row.parkedDate || 'N/A'}, ${row.parkedTime || 'N/A'}"`,
+        `"${row.exitvehicledate || 'N/A'}, ${row.exitvehicletime || 'N/A'}"`,
+        `"${row.hour || 'N/A'}"`,
+        `"${duration}"`,
         `"${row.amount || 'N/A'}"`,
-        `"${duration}"`
+        `"${row.handlingfee || '0'}"`,
+        `"${row.gstamout || '0'}"`,
+        `"${row.totalamout || '0'}"`,
+        `"${row.status || 'N/A'}"`
       ];
       csvContent += rowData.join(",") + "\r\n";
     });
@@ -539,132 +502,58 @@ filteredByAll.forEach((row, index) => {
 
     // Calculate total amount
     const totalAmount = filteredByAll.reduce((sum, booking) => {
-      return sum + (parseInt(booking.amount) || 0);
+      return sum + (parseFloat(booking.totalamout) || 0);
     }, 0);
 
-    // Rest of your PDF export code...
-  //   const printContent = `
-  //   <html>
-  //     <head>
-  //       <title>Bookings Report</title>
-  //       <style>
-  //         body { font-family: Arial; margin: 20px; }
-  //         h1 { color: #333; }
-  //         table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-  //         th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-  //         th { background-color: #f2f2f2; }
-  //         .total-amount { font-weight: bold; margin-top: 20px; }
-  //         .filter-info { margin-bottom: 20px; }
-  //       </style>
-  //     </head>
-  //     <body>
-  //       <h1>Bookings Report</h1>
-  //       <div class="filter-info">
-  //         <p><strong>Generated on:</strong> ${new Date().toLocaleString()}</p>
-  //         <p><strong>Vendor:</strong> ${vendorName}</p>
-  //         ${filters.bookingDate ? `<p><strong>Booking Date:</strong> ${filters.bookingDate}</p>` : ''}
-  //         ${filters.vehicleType ? `<p><strong>Vehicle Type:</strong> ${filters.vehicleType}</p>` : ''}
-  //         ${filters.sts ? `<p><strong>Booking Type:</strong> ${filters.sts}</p>` : ''}
-  //         ${filters.status ? `<p><strong>Status:</strong> ${filters.status}</p>` : ''}
-  //         <p><strong>Total Bookings:</strong> ${filteredByAll.length}</p>
-  //       </div>
-        
-  //       <table>
-  //         <thead>
-  //           <tr>
-  //             <th>S.No</th>
-  //             <th>Vehicle No.</th>
-  //             <th>Booking Date & Time</th>
-  //             <th>Customer</th>
-  //             <th>Booking Type</th>
-  //             <th>Status</th>
-  //             <th>Vehicle Type</th>
-  //             <th>Amount (₹)</th>
-  //             <th>Duration</th>
-  //           </tr>
-  //         </thead>
-  //         <tbody>
-  //           ${filteredByAll.map((booking, index) => {
-  //     let duration = '';
-  //     if (booking.status?.toLowerCase() === 'completed') {
-  //       duration = calculateTotalDuration(
-  //         booking.parkedDate,
-  //         booking.parkedTime,
-  //         booking.exitvehicledate,
-  //         booking.exitvehicletime
-  //       );
-  //     }
-
-  //     return `
-  //               <tr>
-  //                 <td>${index + 1}</td>
-  //                 <td>${booking.vehicleNumber}</td>
-  //                 <td>${booking.bookingDate}, ${booking.bookingTime}</td>
-  //                 <td>${booking.personName}</td>
-  //                 <td>${stsChipColor[booking.sts?.toLowerCase()]?.text || booking.sts}</td>
-  //                 <td>${booking.status}</td>
-  //                 <td>${booking.vehicleType}</td>
-  //                 <td>${booking.amount || 'N/A'}</td>
-  //                 <td>${duration}</td>
-  //               </tr>
-  //             `;
-  //   }).join('')}
-  //         </tbody>
-  //       </table>
-        
-  //       <div class="total-amount">
-  //         Total Amount: ₹${totalAmount.toLocaleString()}
-  //       </div>
-  //     </body>
-  //   </html>
-  // `;
-
-      const printContent = `
-<html>
-  <head>
-    <title>Bookings Report</title>
-    <style>
-      body { font-family: Arial; margin: 20px; }
-      h1 { color: #333; }
-      table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-      th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-      th { background-color: #f2f2f2; }
-      .total-amount { font-weight: bold; margin-top: 20px; }
-      .filter-info { margin-bottom: 20px; }
-    </style>
-  </head>
-  <body>
-    <h1>Bookings Report</h1>
-    <div class="filter-info">
-      <p><strong>Generated on:</strong> ${new Date().toLocaleString()}</p>
-      <p><strong>Vendor:</strong> ${vendorName}</p>
-      ${filters.bookingDate ? `<p><strong>Booking Date:</strong> ${filters.bookingDate}</p>` : ''}
-      ${filters.vehicleType ? `<p><strong>Vehicle Type:</strong> ${filters.vehicleType}</p>` : ''}
-      ${filters.sts ? `<p><strong>Booking Type:</strong> ${filters.sts}</p>` : ''}
-      ${filters.status ? `<p><strong>Status:</strong> ${filters.status}</p>` : ''}
-      <p><strong>Total Bookings:</strong> ${filteredByAll.length}</p>
-    </div>
-    
-    <table>
-      <thead>
-        <tr>
-          <th>S.No</th>
-          <th>Vehicle No.</th>
-          <th>Booking Date & Time</th>
-          <th>Customer</th>
-          <th>Booking Type</th>
-          <th>Status</th>
-          <th>Vehicle Type</th>
-          <th>Amount (₹)</th>
-          <th>Duration</th>
-          <th>Parked Date</th>
-          <th>Parked Time</th>
-          <th>Exit Date</th>
-          <th>Exit Time</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${filteredByAll.map((booking, index) => {
+    const printContent = `
+      <html>
+        <head>
+          <title>Bookings Report</title>
+          <style>
+            body { font-family: Arial; margin: 20px; }
+            h1 { color: #333; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; }
+            .total-amount { font-weight: bold; margin-top: 20px; }
+            .filter-info { margin-bottom: 20px; }
+          </style>
+        </head>
+        <body>
+          <h1>Bookings Report</h1>
+          <div class="filter-info">
+            <p><strong>Generated on:</strong> ${new Date().toLocaleString()}</p>
+            <p><strong>Vendor:</strong> ${vendorName}</p>
+            ${filters.bookingDate ? `<p><strong>Booking Date:</strong> ${filters.bookingDate}</p>` : ''}
+            ${filters.vehicleType ? `<p><strong>Vehicle Type:</strong> ${filters.vehicleType}</p>` : ''}
+            ${filters.sts ? `<p><strong>Booking Type:</strong> ${filters.sts}</p>` : ''}
+            ${filters.status ? `<p><strong>Status:</strong> ${filters.status}</p>` : ''}
+            <p><strong>Total Bookings:</strong> ${filteredByAll.length}</p>
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>S.No</th>
+                <th>Vendor Name</th>
+                <th>Customer</th>
+                <th>Vehicle Type</th>
+                <th>Vehicle Number</th>
+                <th>Booking Type</th>
+                <th>Booking Date & Time</th>
+                <th>Parking Entry Date & Time</th>
+                <th>Exit Date & Time</th>
+                <th>Payable Time</th>
+                <th>Duration</th>
+                <th>Charges</th>
+                <th>Handling Fee</th>
+                <th>GST</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredByAll.map((booking, index) => {
       let duration = '';
       if (booking.status?.toLowerCase() === 'completed') {
         duration = calculateTotalDuration(
@@ -675,33 +564,40 @@ filteredByAll.forEach((row, index) => {
         );
       }
 
+      // Find vendor name
+      const vendor = vendors.find(v => v._id === booking.vendorId) || {};
+
       return `
-            <tr>
-              <td>${index + 1}</td>
-              <td>${booking.vehicleNumber}</td>
-              <td>${booking.bookingDate}, ${booking.bookingTime}</td>
-              <td>${booking.personName}</td>
-              <td>${stsChipColor[booking.sts?.toLowerCase()]?.text || booking.sts}</td>
-              <td>${booking.status}</td>
-              <td>${booking.vehicleType}</td>
-              <td>${booking.amount || 'N/A'}</td>
-              <td>${duration}</td>
-              <td>${booking.parkedDate || 'N/A'}</td>
-              <td>${booking.parkedTime || 'N/A'}</td>
-              <td>${booking.exitvehicledate || 'N/A'}</td>
-              <td>${booking.exitvehicletime || 'N/A'}</td>
-            </tr>
-          `;
+                  <tr>
+                    <td>${index + 1}</td>
+                    <td>${vendor.vendorName || booking.vendorName || 'N/A'}</td>
+                    <td>${booking.personName || 'N/A'}</td>
+                    <td>${booking.vehicleType || 'N/A'}</td>
+                    <td>${booking.vehicleNumber || 'N/A'}</td>
+                    <td>${stsChipColor[booking.sts?.toLowerCase()]?.text || booking.sts || 'N/A'}</td>
+                    <td>${booking.bookingDate || 'N/A'}, ${booking.bookingTime || 'N/A'}</td>
+                    <td>${booking.parkedDate || 'N/A'}, ${booking.parkedTime || 'N/A'}</td>
+                    <td>${booking.exitvehicledate || 'N/A'}, ${booking.exitvehicletime || 'N/A'}</td>
+                    <td>${booking.hour || 'N/A'}</td>
+                    <td>${duration}</td>
+                    <td>${booking.amount || 'N/A'}</td>
+                    <td>${booking.handlingfee || '0'}</td>
+                    <td>${booking.gstamout || '0'}</td>
+                    <td>${booking.totalamout || '0'}</td>
+                    <td>${booking.status || 'N/A'}</td>
+                  </tr>
+                `;
     }).join('')}
-      </tbody>
-    </table>
-    
-    <div class="total-amount">
-      Total Amount: ₹${totalAmount.toLocaleString()}
-    </div>
-  </body>
-</html>
-`;
+            </tbody>
+          </table>
+          
+          <div class="total-amount">
+            Total Amount: ₹${totalAmount.toLocaleString()}
+          </div>
+        </body>
+      </html>
+    `;
+
     const win = window.open('', '_blank');
     win.document.write(printContent);
     win.document.close();
@@ -725,11 +621,71 @@ filteredByAll.forEach((row, index) => {
           </Typography>
         )
       },
+      columnHelper.accessor('vendorName', {
+        header: 'Vendor Name',
+        cell: ({ row }) => {
+          const vendor = vendors.find(v => v._id === row.original.vendorId) || {};
+          return (
+            <Typography>
+              {vendor.vendorName || row.original.vendorName || 'N/A'}
+            </Typography>
+          );
+        }
+      }),
+      columnHelper.accessor('customerName', {
+        header: 'Customer',
+        cell: ({ row }) => (
+          <div className="flex items-center gap-3">
+            <CustomAvatar src="/images/avatars/1.png" skin='light' size={34} />
+            <div className="flex flex-col">
+              <Typography className="font-medium">{row.original.personName}</Typography>
+              <Typography variant="body2">{row.original.mobileNumber}</Typography>
+            </div>
+          </div>
+        )
+      }),
+      columnHelper.accessor('vehicleType', {
+        header: 'Vehicle Type',
+        cell: ({ row }) => {
+          const vehicleType = row.original.vehicleType?.toLowerCase();
+
+          const vehicleIcons = {
+            car: { icon: 'ri-car-fill', color: '#ff4d49' },
+            bike: { icon: 'ri-motorbike-fill', color: '#72e128' },
+            default: { icon: 'ri-roadster-fill', color: '#282a42' }
+          };
+
+          const { icon, color } = vehicleIcons[vehicleType] || vehicleIcons.default;
+
+          return (
+            <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <i className={icon} style={{ fontSize: '16px', color }}></i>
+              {row.original.vehicleType}
+            </Typography>
+          );
+        }
+      }),
       columnHelper.accessor('vehicleNumber', {
         header: 'Vehicle Number',
         cell: ({ row }) => <Typography style={{ color: '#666cff' }}>#{row.original.vehicleNumber}</Typography>
       }),
-      columnHelper.accessor('bookingDate', {
+      columnHelper.accessor('sts', {
+        header: 'Booking Type',
+        cell: ({ row }) => {
+          const stsKey = row.original.sts?.toLowerCase();
+          const chipData = stsChipColor[stsKey] || { color: 'text.secondary', text: row.original.sts };
+
+          return (
+            <Typography
+              sx={{ color: chipData.color, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}
+            >
+              <i className="ri-circle-fill" style={{ fontSize: '10px', color: chipData.color }}></i>
+              {chipData.text}
+            </Typography>
+          );
+        }
+      }),
+      columnHelper.accessor('bookingDateTime', {
         header: 'Booking Date & Time',
         cell: ({ row }) => {
           const formatDate = (dateStr) => {
@@ -742,6 +698,44 @@ filteredByAll.forEach((row, index) => {
             <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <i className="ri-calendar-2-line text-[26px]" style={{ fontSize: '16px', color: '#666' }}></i>
               {`${formatDate(row.original.bookingDate)}, ${row.original.bookingTime}`}
+            </Typography>
+          );
+        }
+      }),
+      columnHelper.accessor('parkingEntryDateTime', {
+        header: 'Parking Entry Date & Time',
+        cell: ({ row }) => {
+          const formatDate = (dateStr) => {
+            if (!dateStr) return 'N/A';
+            const [day, month, year] = dateStr.split('-');
+            return `${day}/${month}/${year}`;
+          };
+
+          return (
+            <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <i className="ri-calendar-check-line" style={{ fontSize: '16px', color: '#666' }}></i>
+              {row.original.parkedDate && row.original.parkedTime
+                ? `${formatDate(row.original.parkedDate)}, ${row.original.parkedTime}`
+                : 'N/A'}
+            </Typography>
+          );
+        }
+      }),
+      columnHelper.accessor('exitDateTime', {
+        header: 'Exit Date & Time',
+        cell: ({ row }) => {
+          const formatDate = (dateStr) => {
+            if (!dateStr) return 'N/A';
+            const [day, month, year] = dateStr.split('-');
+            return `${day}/${month}/${year}`;
+          };
+
+          return (
+            <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <i className="ri-calendar-close-line" style={{ fontSize: '16px', color: '#666' }}></i>
+              {row.original.exitvehicledate && row.original.exitvehicletime
+                ? `${formatDate(row.original.exitvehicledate)}, ${row.original.exitvehicletime}`
+                : 'N/A'}
             </Typography>
           );
         }
@@ -764,7 +758,11 @@ filteredByAll.forEach((row, index) => {
             );
           }
 
-          return null;
+          return (
+            <Typography>
+              {row.original.hour || 'N/A'}
+            </Typography>
+          );
         }
       }),
       columnHelper.accessor('duration', {
@@ -788,44 +786,40 @@ filteredByAll.forEach((row, index) => {
             );
           }
 
-          return null;
+          return 'N/A';
         }
       }),
-      columnHelper.accessor('amount', {
-        header: 'Amount',
+      columnHelper.accessor('charges', {
+        header: 'Charges',
         cell: ({ row }) => (
           <Typography sx={{ fontWeight: 500, color: '#666CFF' }}>
             {row.original.amount ? `₹${row.original.amount}` : 'N/A'}
           </Typography>
         )
       }),
-      columnHelper.accessor('customerName', {
-        header: 'Customer',
+      columnHelper.accessor('handlingFee', {
+        header: 'Handling Fee',
         cell: ({ row }) => (
-          <div className="flex items-center gap-3">
-            <CustomAvatar src="/images/avatars/1.png" skin='light' size={34} />
-            <div className="flex flex-col">
-              <Typography className="font-medium">{row.original.personName}</Typography>
-              <Typography variant="body2">{row.original.mobileNumber}</Typography>
-            </div>
-          </div>
+          <Typography>
+            {row.original.handlingfee ? `₹${row.original.handlingfee}` : '₹0'}
+          </Typography>
         )
       }),
-      columnHelper.accessor('sts', {
-        header: 'Booking Type',
-        cell: ({ row }) => {
-          const stsKey = row.original.sts?.toLowerCase();
-          const chipData = stsChipColor[stsKey] || { color: 'text.secondary', text: row.original.sts };
-
-          return (
-            <Typography
-              sx={{ color: chipData.color, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}
-            >
-              <i className="ri-circle-fill" style={{ fontSize: '10px', color: chipData.color }}></i>
-              {chipData.text}
-            </Typography>
-          );
-        }
+      columnHelper.accessor('gst', {
+        header: 'GST',
+        cell: ({ row }) => (
+          <Typography>
+            {row.original.gstamout ? `₹${row.original.gstamout}` : '₹0'}
+          </Typography>
+        )
+      }),
+      columnHelper.accessor('total', {
+        header: 'Total',
+        cell: ({ row }) => (
+          <Typography sx={{ fontWeight: 500, color: '#666CFF' }}>
+            {row.original.totalamout ? `₹${row.original.totalamout}` : '₹0'}
+          </Typography>
+        )
       }),
       columnHelper.accessor('status', {
         header: 'Status',
@@ -844,81 +838,34 @@ filteredByAll.forEach((row, index) => {
           );
         }
       }),
-      columnHelper.accessor('vehicleType', {
-        header: 'Vehicle Type',
-        cell: ({ row }) => {
-          const vehicleType = row.original.vehicleType?.toLowerCase();
-
-          const vehicleIcons = {
-            car: { icon: 'ri-car-fill', color: '#ff4d49' },
-            bike: { icon: 'ri-motorbike-fill', color: '#72e128' },
-            default: { icon: 'ri-roadster-fill', color: '#282a42' }
-          };
-
-          const { icon, color } = vehicleIcons[vehicleType] || vehicleIcons.default;
-
-          return (
-            <Typography sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <i className={icon} style={{ fontSize: '16px', color }}></i>
-              {row.original.vehicleType}
-            </Typography>
-          );
-        }
-      }),
       columnHelper.accessor('action', {
         header: 'Actions',
         cell: ({ row }) => (
-          <div className='flex items-center'>
+          <div className='flex items-center' onClick={(e) => e.stopPropagation()}>
             <OptionMenu
               iconButtonProps={{ size: 'medium' }}
               iconClassName='text-[22px]'
               options={[
                 {
-                  text: 'View',
-                  icon: 'ri-eye-line',
-                  menuItemProps: {
-                    onClick: () => {
-                      const selectedId = row.original._id;
-
-                      if (selectedId) {
-                        console.log('Navigating to Order Details:', selectedId);
-                        router.push(`/pages/bookingdetails/${selectedId}`);
-                      } else {
-                        console.error('⚠️ Booking ID is undefined!');
-                      }
-                    }
-                  }
-                },
-                {
                   text: 'Delete',
                   icon: 'ri-delete-bin-7-line text-[22px]',
                   menuItemProps: {
-                    onClick: async () => {
+                    onClick: async (e) => {
+                      e.stopPropagation();
                       try {
                         const selectedId = row.original._id;
-
                         if (!selectedId) {
                           console.error('⚠️ Booking ID is missing!');
                           return;
                         }
-
-                        console.log('Attempting to delete Booking ID:', selectedId);
                         const isConfirmed = window.confirm("Are you sure you want to delete this booking?");
-
-                        if (!isConfirmed) {
-                          console.log('Deletion cancelled');
-                          return;
-                        }
+                        if (!isConfirmed) return;
 
                         const response = await fetch(`${API_URL}/vendor/deletebooking/${selectedId}`, {
                           method: 'DELETE'
                         });
+                        if (!response.ok) throw new Error('Failed to delete booking');
 
-                        if (!response.ok) {
-                          throw new Error('Failed to delete booking');
-                        }
-
-                        console.log('✅ Booking Deleted:', selectedId);
                         setData(prevData => prevData.filter(booking => booking._id !== selectedId));
                       } catch (error) {
                         console.error('Error deleting booking:', error);
@@ -934,7 +881,7 @@ filteredByAll.forEach((row, index) => {
         enableSorting: false
       })
     ],
-    [data, filteredData]
+    [data, filteredData, vendors]
   );
 
   const table = useReactTable({
@@ -1009,7 +956,7 @@ filteredByAll.forEach((row, index) => {
         <DebouncedInput
           value={globalFilter ?? ''}
           onChange={value => setGlobalFilter(String(value))}
-          placeholder='Search Order'
+          placeholder='Search Booking'
           className='sm:is-auto'
         />
 
@@ -1103,7 +1050,17 @@ filteredByAll.forEach((row, index) => {
                     .rows.slice(0, table.getState().pagination.pageSize)
                     .map(row => {
                       return (
-                        <tr key={row.id} className={classnames({ selected: row.getIsSelected() })}>
+                        <tr
+                          key={row.id}
+                          className={classnames({ selected: row.getIsSelected() })}
+                          onClick={() => {
+                            const selectedId = row.original._id;
+                            if (selectedId) {
+                              router.push(`/pages/bookingdetails/${selectedId}`);
+                            }
+                          }}
+                          style={{ cursor: 'pointer' }}
+                        >
                           {row.getVisibleCells().map(cell => (
                             <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
                           ))}
@@ -1135,4 +1092,4 @@ filteredByAll.forEach((row, index) => {
   )
 }
 
-export default OrderListTable
+export default BookingListTable

@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation'
 
 // Component Imports
-import CustomerDetails from '@/views/apps/ecommerce/customers/details'
+import CustomerDetails from '@/views/apps/parking/customers/details'
 
 // Data Imports
 import { getEcommerceData } from '@/app/server/actions'
